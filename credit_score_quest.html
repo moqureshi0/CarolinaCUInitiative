@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Credit Score Quest — Carolina Credit Union Initiative</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --carolina: #4B9CD3; --carolina-dark: #13294B; --carolina-mid: #1a3a60;
+    --accent: #00E5D4; --gold: #FFD966; --red: #FF5A5A; --green: #4DEBA4;
+    --bg: #0a1628; --card: #0f2040; --card2: #162a50;
+    --text: #e8f0fe; --muted: #7a9cc4; --border: rgba(75,156,211,0.25); --radius: 16px;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:'DM Sans',sans-serif; background:var(--bg); color:var(--text); min-height:100vh; overflow-x:hidden; }
+  body::before { content:''; position:fixed; inset:0; background-image:linear-gradient(rgba(75,156,211,0.05) 1px,transparent 1px),linear-gradient(90deg,rgba(75,156,211,0.05) 1px,transparent 1px); background-size:40px 40px; pointer-events:none; z-index:0; }
+  .container { max-width:860px; margin:0 auto; padding:20px 24px 60px; position:relative; z-index:1; }
+
+  .header { display:flex; align-items:center; justify-content:space-between; padding:18px 0 24px; border-bottom:1px solid var(--border); margin-bottom:28px; }
+  .brand { display:flex; align-items:center; gap:12px; }
+  .brand-icon { width:44px; height:44px; background:linear-gradient(135deg,var(--carolina),var(--accent)); border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:20px; }
+  .brand-name { font-family:'Bebas Neue',sans-serif; font-size:18px; letter-spacing:1px; color:var(--carolina); }
+  .unc-badge { background:var(--carolina-mid); border:1px solid var(--border); border-radius:8px; padding:6px 14px; font-size:12px; color:var(--carolina); font-weight:600; letter-spacing:0.5px; }
+
+  .hud { display:grid; grid-template-columns:1fr 1fr 1fr; gap:14px; margin-bottom:28px; }
+  .hud-card { background:var(--card); border:1px solid var(--border); border-radius:var(--radius); padding:16px 18px; position:relative; overflow:hidden; }
+  .hud-card::after { content:''; position:absolute; top:0; left:0; right:0; height:2px; border-radius:2px 2px 0 0; }
+  .hud-card.score-card::after { background:var(--accent); }
+  .hud-card.credit-card::after { background:var(--gold); }
+  .hud-card.progress-card::after { background:var(--carolina); }
+  .hud-label { font-size:10px; font-weight:600; letter-spacing:1.5px; text-transform:uppercase; color:var(--muted); margin-bottom:6px; }
+  .hud-value { font-family:'Bebas Neue',sans-serif; font-size:36px; letter-spacing:1px; line-height:1; }
+  .hud-value.teal { color:var(--accent); } .hud-value.blue { color:var(--carolina); }
+  .hud-sub { font-size:11px; color:var(--muted); margin-top:4px; font-weight:500; }
+  .score-bar-wrap { margin-top:8px; height:6px; background:rgba(255,255,255,0.08); border-radius:3px; overflow:hidden; }
+  .score-bar-fill { height:100%; border-radius:3px; transition:width 0.8s cubic-bezier(0.4,0,0.2,1),background 0.8s; }
+
+  .scenario-wrap { background:var(--card); border:1px solid var(--border); border-radius:20px; overflow:hidden; margin-bottom:20px; box-shadow:0 24px 60px rgba(0,0,0,0.4); }
+  .scenario-header { background:linear-gradient(135deg,var(--carolina-mid),var(--carolina-dark)); padding:20px 28px; border-bottom:1px solid var(--border); display:flex; align-items:center; gap:16px; }
+  .scenario-num { font-family:'Bebas Neue',sans-serif; font-size:13px; letter-spacing:2px; color:var(--muted); }
+  .scenario-tag { background:rgba(75,156,211,0.15); border:1px solid rgba(75,156,211,0.3); border-radius:6px; padding:3px 10px; font-size:11px; font-weight:600; color:var(--carolina); letter-spacing:0.5px; text-transform:uppercase; }
+  .scenario-body { padding:28px 28px 24px; }
+  .scenario-emoji { font-size:40px; margin-bottom:14px; display:block; }
+  .scenario-text { font-size:19px; font-weight:500; line-height:1.55; margin-bottom:24px; color:#cce0f8; }
+
+  .choices { display:flex; flex-direction:column; gap:10px; }
+  .choice-btn { background:var(--card2); border:1.5px solid rgba(75,156,211,0.2); border-radius:12px; padding:16px 20px; text-align:left; cursor:pointer; transition:all 0.2s; color:var(--text); font-family:'DM Sans',sans-serif; font-size:15px; line-height:1.4; display:flex; align-items:flex-start; gap:14px; }
+  .choice-btn:hover:not(:disabled) { border-color:var(--carolina); background:rgba(75,156,211,0.1); transform:translateX(4px); }
+  .choice-btn:disabled { cursor:default; }
+  .choice-letter { font-family:'DM Mono',monospace; font-size:13px; font-weight:500; color:var(--muted); background:rgba(255,255,255,0.05); border-radius:6px; width:26px; height:26px; display:flex; align-items:center; justify-content:center; flex-shrink:0; margin-top:1px; transition:all 0.2s; }
+  .choice-btn.correct { border-color:var(--green); background:rgba(77,235,164,0.1); }
+  .choice-btn.correct .choice-letter { background:var(--green); color:#0a1628; }
+  .choice-btn.wrong { border-color:var(--red); background:rgba(255,90,90,0.08); opacity:0.7; }
+  .choice-btn.wrong .choice-letter { background:var(--red); color:#fff; }
+
+  .feedback { display:none; margin-top:20px; border-radius:12px; padding:18px 20px; border:1px solid; font-size:14px; line-height:1.6; }
+  .feedback.show { display:flex; align-items:flex-start; gap:12px; }
+  .feedback.good { background:rgba(77,235,164,0.08); border-color:rgba(77,235,164,0.3); color:#a8f5d5; }
+  .feedback.bad { background:rgba(255,90,90,0.07); border-color:rgba(255,90,90,0.3); color:#ffb3b3; }
+  .feedback.neutral { background:rgba(75,156,211,0.07); border-color:rgba(75,156,211,0.3); color:#a8cbf0; }
+  .feedback-icon { font-size:20px; flex-shrink:0; margin-top:1px; }
+  .feedback-title { font-weight:600; font-size:13px; letter-spacing:0.5px; text-transform:uppercase; margin-bottom:4px; }
+  .credit-factor { display:inline-flex; align-items:center; gap:4px; background:rgba(255,255,255,0.08); border-radius:4px; padding:2px 8px; font-size:11px; font-weight:600; font-family:'DM Mono',monospace; letter-spacing:0.5px; margin-top:8px; color:var(--gold); }
+
+  .btn-next { display:none; margin-top:22px; width:100%; background:linear-gradient(135deg,var(--carolina),var(--accent)); border:none; border-radius:12px; padding:16px; font-family:'Bebas Neue',sans-serif; font-size:18px; letter-spacing:2px; color:var(--bg); cursor:pointer; transition:all 0.2s; }
+  .btn-next:hover { transform:translateY(-2px); box-shadow:0 8px 30px rgba(75,156,211,0.4); }
+  .btn-next.show { display:block; }
+
+  .delta-popup { position:fixed; top:50%; left:50%; transform:translate(-50%,-50%) scale(0); font-family:'Bebas Neue',sans-serif; font-size:80px; pointer-events:none; z-index:100; text-shadow:0 4px 30px currentColor; }
+  .delta-popup.show { transform:translate(-50%,-50%) scale(1); animation:popFade 1.4s forwards; }
+  .delta-popup.plus { color:var(--green); } .delta-popup.minus { color:var(--red); }
+  @keyframes popFade { 0%{opacity:1;transform:translate(-50%,-50%) scale(1)} 60%{opacity:1;transform:translate(-50%,-80%) scale(1.1)} 100%{opacity:0;transform:translate(-50%,-130%) scale(0.8)} }
+
+  .streak-flash { position:fixed; top:20px; left:50%; transform:translateX(-50%) translateY(-80px); background:linear-gradient(135deg,var(--gold),#ffaa00); color:var(--bg); font-family:'Bebas Neue',sans-serif; font-size:18px; letter-spacing:2px; padding:10px 24px; border-radius:30px; z-index:200; transition:transform 0.4s cubic-bezier(0.34,1.56,0.64,1); pointer-events:none; }
+  .streak-flash.show { transform:translateX(-50%) translateY(0); }
+
+  #intro-screen { text-align:center; padding:40px 20px; }
+  #intro-screen.hide { display:none; }
+  .intro-logo { font-size:72px; margin-bottom:20px; }
+  .intro-title { font-family:'Bebas Neue',sans-serif; font-size:64px; letter-spacing:4px; line-height:1; margin-bottom:8px; background:linear-gradient(135deg,var(--carolina),var(--accent)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; }
+  .intro-tagline { font-size:18px; color:var(--muted); font-weight:300; margin-bottom:40px; }
+  .intro-info { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; max-width:540px; margin:0 auto 40px; }
+  .intro-tile { background:var(--card); border:1px solid var(--border); border-radius:var(--radius); padding:18px 12px; }
+  .intro-tile-num { font-family:'Bebas Neue',sans-serif; font-size:32px; color:var(--accent); }
+  .intro-tile-label { font-size:12px; color:var(--muted); font-weight:500; margin-top:2px; }
+  .btn-start { background:linear-gradient(135deg,var(--carolina),var(--accent)); border:none; border-radius:14px; padding:18px 60px; font-family:'Bebas Neue',sans-serif; font-size:22px; letter-spacing:3px; color:var(--bg); cursor:pointer; transition:all 0.2s; box-shadow:0 8px 30px rgba(75,156,211,0.3); }
+  .btn-start:hover { transform:translateY(-3px); box-shadow:0 14px 40px rgba(75,156,211,0.45); }
+
+  #game-screen { display:none; }
+  #results-screen { display:none; text-align:center; padding:40px 20px; }
+  #results-screen.show { display:block; }
+  .results-title { font-family:'Bebas Neue',sans-serif; font-size:58px; letter-spacing:3px; line-height:1; margin-bottom:8px; background:linear-gradient(135deg,var(--carolina),var(--accent)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; }
+  .results-sub { font-size:16px; color:var(--muted); margin-bottom:40px; }
+  .results-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; max-width:500px; margin:0 auto 36px; }
+  .result-stat { background:var(--card); border:1px solid var(--border); border-radius:var(--radius); padding:24px 20px; }
+  .result-stat-label { font-size:11px; font-weight:600; letter-spacing:1.5px; text-transform:uppercase; color:var(--muted); margin-bottom:8px; }
+  .result-stat-value { font-family:'Bebas Neue',sans-serif; font-size:48px; line-height:1; }
+  .prize-section { background:var(--card); border:1px solid var(--border); border-radius:20px; padding:28px; max-width:560px; margin:0 auto 32px; text-align:left; }
+  .prize-title { font-family:'Bebas Neue',sans-serif; font-size:22px; letter-spacing:2px; color:var(--gold); margin-bottom:16px; }
+  .prize-tier { display:flex; align-items:center; gap:14px; padding:12px 0; border-bottom:1px solid var(--border); }
+  .prize-tier:last-child { border-bottom:none; }
+  .prize-medal { font-size:22px; width:32px; text-align:center; }
+  .prize-info { flex:1; }
+  .prize-name { font-weight:600; font-size:15px; margin-bottom:2px; }
+  .prize-range { font-family:'DM Mono',monospace; font-size:12px; color:var(--muted); }
+  .prize-badge { font-size:12px; font-weight:600; padding:4px 12px; border-radius:20px; }
+  .tier-gold { background:rgba(255,217,102,0.15); color:var(--gold); border:1px solid rgba(255,217,102,0.3); }
+  .tier-silver { background:rgba(192,192,192,0.1); color:#d0d0d0; border:1px solid rgba(192,192,192,0.3); }
+  .tier-bronze { background:rgba(205,127,50,0.1); color:#d4995a; border:1px solid rgba(205,127,50,0.3); }
+  .tier-participant { background:rgba(75,156,211,0.1); color:var(--carolina); border:1px solid var(--border); }
+  .active-prize { box-shadow:inset 0 0 0 2px var(--gold); border-radius:10px; padding:12px 10px !important; background:rgba(255,217,102,0.05); }
+  .btn-restart { background:transparent; border:2px solid var(--carolina); border-radius:12px; padding:14px 40px; font-family:'Bebas Neue',sans-serif; font-size:18px; letter-spacing:2px; color:var(--carolina); cursor:pointer; transition:all 0.2s; }
+  .btn-restart:hover { background:var(--carolina); color:var(--bg); }
+
+  /* SPIN WHEEL */
+  #wheel-overlay { display:none; position:fixed; inset:0; background:rgba(5,12,28,0.93); backdrop-filter:blur(8px); z-index:500; align-items:center; justify-content:center; flex-direction:column; padding:20px; gap:0; }
+  #wheel-overlay.show { display:flex; }
+  .wheel-title { font-family:'Bebas Neue',sans-serif; font-size:40px; letter-spacing:4px; background:linear-gradient(135deg,var(--gold),#ffaa00); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; margin-bottom:4px; text-align:center; }
+  .wheel-sub { font-size:15px; color:var(--muted); margin-bottom:24px; text-align:center; }
+  .wheel-wrap { position:relative; width:320px; height:320px; margin-bottom:6px; flex-shrink:0; }
+  #wheel-canvas { display:block; border-radius:50%; box-shadow:0 0 50px rgba(255,217,102,0.2), 0 0 0 4px rgba(255,217,102,0.18); }
+  .wheel-pointer { position:absolute; top:-16px; left:50%; transform:translateX(-50%); width:0; height:0; border-left:13px solid transparent; border-right:13px solid transparent; border-top:24px solid var(--gold); filter:drop-shadow(0 2px 6px rgba(255,217,102,0.7)); z-index:10; }
+  .wheel-center-dot { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:40px; height:40px; background:var(--bg); border-radius:50%; border:3px solid var(--gold); z-index:10; display:flex; align-items:center; justify-content:center; font-size:16px; }
+  .btn-spin { margin-top:18px; background:linear-gradient(135deg,var(--gold),#ffaa00); border:none; border-radius:14px; padding:15px 52px; font-family:'Bebas Neue',sans-serif; font-size:22px; letter-spacing:3px; color:var(--bg); cursor:pointer; transition:all 0.2s; box-shadow:0 8px 30px rgba(255,217,102,0.35); }
+  .btn-spin:hover:not(:disabled) { transform:translateY(-3px); box-shadow:0 14px 40px rgba(255,217,102,0.5); }
+  .btn-spin:disabled { opacity:0.45; cursor:default; transform:none; }
+  .wheel-result { display:none; text-align:center; margin-top:18px; padding:18px 28px; border-radius:16px; max-width:340px; animation:resultPop 0.5s cubic-bezier(0.34,1.56,0.64,1); }
+  .wheel-result.show { display:block; }
+  .wheel-result.grand { background:rgba(255,217,102,0.12); border:2px solid var(--gold); }
+  .wheel-result.normal { background:rgba(75,156,211,0.08); border:1px solid var(--border); }
+  .wheel-result-emoji { font-size:38px; margin-bottom:6px; }
+  .wheel-result-title { font-family:'Bebas Neue',sans-serif; font-size:26px; letter-spacing:2px; margin-bottom:4px; }
+  .wheel-result-title.grand { color:var(--gold); }
+  .wheel-result-title.normal { color:var(--carolina); }
+  .wheel-result-sub { font-size:13px; color:var(--muted); margin-bottom:14px; }
+  @keyframes resultPop { from{opacity:0;transform:scale(0.7)} to{opacity:1;transform:scale(1)} }
+  .btn-see-results { background:transparent; border:2px solid var(--carolina); border-radius:10px; padding:10px 28px; font-family:'Bebas Neue',sans-serif; font-size:15px; letter-spacing:2px; color:var(--carolina); cursor:pointer; transition:all 0.2s; }
+  .btn-see-results:hover { background:var(--carolina); color:var(--bg); }
+
+  @media(max-width:600px){
+    .hud{grid-template-columns:1fr 1fr} .hud-card.progress-card{grid-column:1/-1} .hud-value{font-size:28px}
+    .results-grid{grid-template-columns:1fr} .intro-info{grid-template-columns:1fr;max-width:280px}
+    .intro-title{font-size:44px} .scenario-text{font-size:16px}
+    .wheel-wrap{width:270px;height:270px} #wheel-canvas{width:270px;height:270px}
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="header">
+    <div class="brand">
+      <div class="brand-icon">💳</div>
+      <div><div class="brand-name">Carolina Credit Union Initiative</div></div>
+    </div>
+    <div class="unc-badge">UNC Financial Literacy Symposium</div>
+  </div>
+
+  <div id="intro-screen">
+    <div class="intro-logo">🎯</div>
+    <div class="intro-title">Credit Score Quest</div>
+    <div class="intro-tagline">Make smart financial decisions. Build your score. Win prizes.</div>
+    <div class="intro-info">
+      <div class="intro-tile"><div class="intro-tile-num">10</div><div class="intro-tile-label">Scenarios</div></div>
+      <div class="intro-tile"><div class="intro-tile-num">100</div><div class="intro-tile-label">Max Points</div></div>
+      <div class="intro-tile"><div class="intro-tile-num">3</div><div class="intro-tile-label">Prize Tiers</div></div>
+    </div>
+    <button class="btn-start" onclick="startGame()">START PLAYING</button>
+  </div>
+
+  <div id="game-screen">
+    <div class="hud">
+      <div class="hud-card score-card">
+        <div class="hud-label">Points Earned</div>
+        <div class="hud-value teal" id="hud-points">0</div>
+        <div class="hud-sub">out of 100</div>
+      </div>
+      <div class="hud-card credit-card">
+        <div class="hud-label">Credit Score</div>
+        <div class="hud-value" id="hud-credit" style="color:var(--gold)">600</div>
+        <div class="score-bar-wrap"><div class="score-bar-fill" id="score-bar" style="width:40%;background:#FFD966;"></div></div>
+        <div class="hud-sub" id="hud-rating">Fair</div>
+      </div>
+      <div class="hud-card progress-card">
+        <div class="hud-label">Progress</div>
+        <div class="hud-value blue" id="hud-progress">1<span style="font-size:20px;color:var(--muted)">/10</span></div>
+        <div class="hud-sub" id="hud-streak"></div>
+      </div>
+    </div>
+    <div class="scenario-wrap" id="scenario-card">
+      <div class="scenario-header">
+        <span class="scenario-num" id="scenario-num">SCENARIO 01</span>
+        <span class="scenario-tag" id="scenario-tag">—</span>
+      </div>
+      <div class="scenario-body">
+        <span class="scenario-emoji" id="scenario-emoji">💸</span>
+        <div class="scenario-text" id="scenario-text">Loading...</div>
+        <div class="choices" id="choices-container"></div>
+        <div class="feedback" id="feedback">
+          <div class="feedback-icon" id="feedback-icon">✅</div>
+          <div>
+            <div class="feedback-title" id="feedback-title">Correct!</div>
+            <div id="feedback-body"></div>
+            <div class="credit-factor" id="feedback-factor"></div>
+          </div>
+        </div>
+        <button class="btn-next" id="btn-next" onclick="nextQuestion()">NEXT SCENARIO</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="results-screen">
+    <div class="results-title">GAME OVER</div>
+    <div class="results-sub" id="results-tagline">Here's how you did</div>
+    <div class="results-grid">
+      <div class="result-stat"><div class="result-stat-label">Points Earned</div><div class="result-stat-value teal" id="final-points">—</div></div>
+      <div class="result-stat"><div class="result-stat-label">Final Credit Score</div><div class="result-stat-value" id="final-credit">—</div></div>
+      <div class="result-stat"><div class="result-stat-label">Correct Answers</div><div class="result-stat-value blue" id="final-correct">—</div></div>
+      <div class="result-stat"><div class="result-stat-label">Credit Rating</div><div class="result-stat-value" id="final-rating">—</div></div>
+    </div>
+    <div class="prize-section">
+      <div class="prize-title">🏆 PRIZE TIERS</div>
+      <div class="prize-tier" id="tier-gold">
+        <div class="prize-medal">🥇</div>
+        <div class="prize-info"><div class="prize-name">Gold — Credit Champion</div><div class="prize-range">85–100 pts · Spin the prize wheel!</div></div>
+        <div class="prize-badge tier-gold">SPIN TO WIN</div>
+      </div>
+      <div class="prize-tier" id="tier-silver">
+        <div class="prize-medal">🥈</div>
+        <div class="prize-info"><div class="prize-name">Silver — Score Builder</div><div class="prize-range">65–84 points</div></div>
+        <div class="prize-badge tier-silver">2ND PRIZE</div>
+      </div>
+      <div class="prize-tier" id="tier-bronze">
+        <div class="prize-medal">🥉</div>
+        <div class="prize-info"><div class="prize-name">Bronze — Financially Aware</div><div class="prize-range">40–64 points</div></div>
+        <div class="prize-badge tier-bronze">3RD PRIZE</div>
+      </div>
+      <div class="prize-tier" id="tier-participant">
+        <div class="prize-medal">🎟️</div>
+        <div class="prize-info"><div class="prize-name">Participant</div><div class="prize-range">0–39 points</div></div>
+        <div class="prize-badge tier-participant">THANKS FOR PLAYING</div>
+      </div>
+    </div>
+    <button class="btn-restart" onclick="restartGame()">↺ PLAY AGAIN</button>
+  </div>
+
+</div>
+
+<!-- SPIN WHEEL OVERLAY -->
+<div id="wheel-overlay">
+  <div class="wheel-title">🏆 CREDIT CHAMPION!</div>
+  <div class="wheel-sub">You scored 85+ points — spin the wheel for your prize!</div>
+  <div class="wheel-wrap">
+    <div class="wheel-pointer"></div>
+    <canvas id="wheel-canvas" width="320" height="320"></canvas>
+    <div class="wheel-center-dot">🎯</div>
+  </div>
+  <button class="btn-spin" id="btn-spin" onclick="spinWheel()">SPIN THE WHEEL!</button>
+  <div class="wheel-result" id="wheel-result">
+    <div class="wheel-result-emoji" id="wheel-result-emoji"></div>
+    <div class="wheel-result-title" id="wheel-result-title"></div>
+    <div class="wheel-result-sub" id="wheel-result-sub"></div>
+    <button class="btn-see-results" onclick="closeWheelShowResults()">SEE FULL RESULTS →</button>
+  </div>
+</div>
+
+<div class="delta-popup" id="delta-popup"></div>
+<div class="streak-flash" id="streak-flash">🔥</div>
+
+<script>
+/* ============================================================
+   SPIN WHEEL
+   ============================================================ */
+const SEGMENTS = [
+  { label:'Swag',          pct:0.40,  bg:'#1a5fa8', fg:'#fff',    grand:false, emoji:'🎁', title:'Swag Pack',     sub:'See a representative to collect your swag!' },
+  { label:'GRAND\nPRIZE', pct:0.10,  bg:'#FFD966', fg:'#0a1628', grand:true,  emoji:'🏆', title:'GRAND PRIZE!',  sub:'See a representative to claim your grand prize!' },
+  { label:'Swag',          pct:0.40,  bg:'#1c3d70', fg:'#00E5D4', grand:false, emoji:'🎁', title:'Swag Pack',     sub:'See a representative to collect your swag!' },
+  { label:'Try\nAgain!',  pct:0.10,  bg:'#0e1e38', fg:'#7a9cc4', grand:false, emoji:'😅', title:'Try Again!',    sub:'So close! Thanks for playing — keep building that score.' },
+];
+
+let wheelAngle = 0, spinning = false;
+
+function drawWheel(angle) {
+  const c = document.getElementById('wheel-canvas');
+  const ctx = c.getContext('2d');
+  const cx = c.width/2, cy = c.height/2, r = cx - 3;
+  ctx.clearRect(0,0,c.width,c.height);
+  let a = angle - Math.PI/2;
+  SEGMENTS.forEach(s => {
+    const sweep = s.pct * 2 * Math.PI;
+    ctx.beginPath(); ctx.moveTo(cx,cy); ctx.arc(cx,cy,r,a,a+sweep); ctx.closePath();
+    ctx.fillStyle = s.bg; ctx.fill();
+    ctx.strokeStyle='rgba(255,255,255,0.07)'; ctx.lineWidth=1.5; ctx.stroke();
+    ctx.save(); ctx.translate(cx,cy); ctx.rotate(a + sweep/2);
+    ctx.textAlign='right'; ctx.fillStyle=s.fg; ctx.font='bold 11px DM Sans,sans-serif';
+    s.label.split('\n').forEach((line,i,arr)=>{
+      ctx.fillText(line, r*0.8, (i-(arr.length-1)/2)*13+4);
+    });
+    ctx.restore();
+    a += sweep;
+  });
+  ctx.beginPath(); ctx.arc(cx,cy,r,0,2*Math.PI);
+  ctx.strokeStyle='rgba(255,217,102,0.25)'; ctx.lineWidth=3; ctx.stroke();
+}
+
+function spinWheel() {
+  if (spinning) return;
+  spinning = true;
+  document.getElementById('btn-spin').disabled = true;
+
+  // Weighted random winner
+  const rand = Math.random();
+  let cum = 0, winIdx = SEGMENTS.length-1;
+  for (let i=0;i<SEGMENTS.length;i++){cum+=SEGMENTS[i].pct;if(rand<cum){winIdx=i;break;}}
+
+  // Compute stop angle so winner centre is under pointer (top)
+  let segStart = 0;
+  for (let i=0;i<winIdx;i++) segStart+=SEGMENTS[i].pct*2*Math.PI;
+  const segMid = segStart + SEGMENTS[winIdx].pct*Math.PI;
+  const targetNorm = (2*Math.PI - segMid + 2*Math.PI) % (2*Math.PI);
+  const totalSpin = (5+Math.floor(Math.random()*4))*2*Math.PI + targetNorm;
+
+  const dur = 4800, t0 = performance.now(), a0 = wheelAngle;
+  const ease = t => 1-Math.pow(1-t,4);
+  function frame(now){
+    const t = Math.min((now-t0)/dur,1);
+    wheelAngle = a0 + totalSpin*ease(t);
+    drawWheel(wheelAngle);
+    if(t<1){requestAnimationFrame(frame);}
+    else{spinning=false; showWheelResult(winIdx);}
+  }
+  requestAnimationFrame(frame);
+}
+
+function showWheelResult(idx){
+  const s = SEGMENTS[idx];
+  document.getElementById('wheel-result-emoji').textContent = s.emoji;
+  const t = document.getElementById('wheel-result-title');
+  t.textContent=s.title; t.className='wheel-result-title '+(s.grand?'grand':'normal');
+  document.getElementById('wheel-result-sub').textContent = s.sub;
+  document.getElementById('wheel-result').className='wheel-result show '+(s.grand?'grand':'normal');
+}
+
+function closeWheelShowResults(){
+  document.getElementById('wheel-overlay').classList.remove('show');
+  document.getElementById('results-screen').classList.add('show');
+}
+
+/* ============================================================
+   SCENARIOS
+   ============================================================ */
+const SCENARIOS = [
+  {
+    emoji:"📅", tag:"Payment History — Timing", factor:"PAYMENT HISTORY · 35% of Score",
+    text:"You missed a credit card payment 29 days ago and just noticed. You have the cash to pay right now. What's the most accurate statement?",
+    choices:[
+      {text:"Your score has already dropped — paying now won't undo the damage",pts:0,delta:-22,correct:false},
+      {text:"Paying before the 30-day mark prevents any negative mark from appearing on your report",pts:10,delta:+25,correct:true},
+      {text:"A 29-day late payment reports identically to a 90-day late payment",pts:0,delta:-22,correct:false},
+      {text:"Call your issuer to remove the late mark before making any payment",pts:2,delta:+5,correct:false,neutral:true},
+    ],
+    fb:{
+      correct:"Creditors cannot report a late payment to credit bureaus until it is 30+ days past due. Paying on day 29 fully protects your score — you may still owe a late fee to the issuer, but your credit is safe. Knowing this threshold is one of the most valuable credit facts you can carry.",
+      wrong:"The critical threshold is 30 days. Until then, the bureau has not been notified. Paying before that deadline protects your score entirely, even though you may owe a late fee.",
+      neutral:"Calling can waive the late fee, but your credit score is protected simply by paying before the 30-day bureau reporting deadline. No call required."
+    }
+  },
+  {
+    emoji:"💳", tag:"Credit Utilization — Per Card", factor:"CREDIT UTILIZATION · 30% of Score",
+    text:"You have three cards: Card A ($500 limit, $450 balance), Card B ($10,000 limit, $0 balance), Card C ($2,000 limit, $200 balance). Overall utilization = 26%. What's the hidden problem?",
+    choices:[
+      {text:"Nothing — 26% overall utilization is perfectly fine",pts:0,delta:-20,correct:false},
+      {text:"Card A is at 90% utilization, which damages your score even though the blended rate looks safe",pts:10,delta:+25,correct:true},
+      {text:"Carrying a $0 balance on Card B is dragging your score down",pts:0,delta:-20,correct:false},
+      {text:"Three open cards signals too much available credit to lenders",pts:0,delta:-15,correct:false},
+    ],
+    fb:{
+      correct:"FICO scores both overall utilization AND each individual card. Card A at 90% is a major red flag regardless of your 26% blended rate. Lenders see a maxed card as a stress signal. Always keep every individual card below 30% — ideally under 10%.",
+      wrong:"Overall utilization is only part of the calculation. FICO also evaluates per-card utilization. Card A at 90% will significantly hurt you even when your combined rate appears healthy."
+    }
+  },
+  {
+    emoji:"🔍", tag:"Rate Shopping Window", factor:"NEW CREDIT / INQUIRIES · 10% of Score",
+    text:"You're shopping for the best mortgage rate and submit full applications to 5 lenders over 3 weeks. How does FICO 8 treat these 5 hard inquiries?",
+    choices:[
+      {text:"Each is a separate inquiry — your score drops 5–10 points five separate times",pts:0,delta:-22,correct:false},
+      {text:"They count as a single inquiry because FICO has a 45-day rate-shopping window for mortgages",pts:10,delta:+22,correct:true},
+      {text:"Mortgage inquiries never affect your credit score under any model",pts:0,delta:-18,correct:false},
+      {text:"Only the first and last inquiry are counted — the middle three are ignored",pts:0,delta:-18,correct:false},
+    ],
+    fb:{
+      correct:"FICO 8 gives mortgage, auto, and student loan shoppers a 45-day window in which multiple inquiries of the same loan type are deduplicated into one. This is intentional policy to encourage rate comparison. Credit card applications do NOT get this protection — each one is its own inquiry.",
+      wrong:"FICO specifically protects rate shoppers with a 45-day window (older models use 14 days). Multiple mortgage inquiries in that window count as one. Always shop around aggressively for the best rate."
+    }
+  },
+  {
+    emoji:"⏳", tag:"Credit History Length", factor:"LENGTH OF CREDIT HISTORY · 15% of Score",
+    text:"You opened your first credit card at 18. You're now 25 and barely use it. You want to close it and simplify. What should you do?",
+    choices:[
+      {text:"Close it — an unused card is a liability",pts:0,delta:-25,correct:false},
+      {text:"Keep it open and put one small recurring charge on it monthly",pts:10,delta:+22,correct:true},
+      {text:"Close it and immediately open a new rewards card instead",pts:1,delta:-22,correct:false},
+      {text:"It doesn't matter — account age only affects scores above 750",pts:0,delta:-15,correct:false},
+    ],
+    fb:{
+      correct:"Your oldest account anchors your average credit age. Closing it shortens history and removes available credit (raising utilization). A small recurring charge — like a $5 streaming subscription — keeps it active and prevents the issuer from auto-closing it.",
+      wrong:"Closing your oldest account hurts your score two ways: it cuts credit history length (15% of score) and reduces total available credit, raising your utilization ratio."
+    }
+  },
+  {
+    emoji:"🏦", tag:"Credit Mix", factor:"CREDIT MIX · 10% of Score",
+    text:"You have two credit cards and no loans. You're considering a small car loan. How would taking it out likely affect your credit score?",
+    choices:[
+      {text:"It would always hurt — more debt equals lower score",pts:0,delta:-18,correct:false},
+      {text:"It could slightly improve your score by adding an installment loan to your credit mix",pts:10,delta:+20,correct:true},
+      {text:"It has zero effect on credit score",pts:0,delta:-18,correct:false},
+      {text:"It only helps if you pay it off in under 12 months",pts:2,delta:+5,correct:false,neutral:true},
+    ],
+    fb:{
+      correct:"FICO rewards managing different types of credit. Adding an installment loan to a revolving-only profile demonstrates you can handle both. Expect a small initial dip from the hard inquiry and new account, followed by a gradual improvement as you build payment history on the loan.",
+      wrong:"Credit mix rewards variety, not just paying down debt. An installment loan alongside revolving cards shows lenders you can manage multiple credit types responsibly."
+    }
+  },
+  {
+    emoji:"📉", tag:"Payoff Score Drop", factor:"CREDIT MIX + LENGTH OF HISTORY",
+    text:"You just made your final payment on a 5-year car loan — completely paid off. Your credit score drops 12 points the next month. Why?",
+    choices:[
+      {text:"The bureau made an error — paying off debt always increases your score",pts:0,delta:-20,correct:false},
+      {text:"Closing the paid-off installment account reduces your active credit mix and can shorten your average account age",pts:10,delta:+22,correct:true},
+      {text:"Lenders now see you as low-revenue and less attractive",pts:0,delta:-18,correct:false},
+      {text:"The lender likely reported a missed payment when closing the account",pts:0,delta:-18,correct:false},
+    ],
+    fb:{
+      correct:"Counterintuitive but real: closing an installment account — even by paying it off — removes it from your active credit mix and can lower your average account age. This causes a temporary 10–20 point drop. The score typically rebounds within 1–3 months as FICO reassesses your overall profile.",
+      wrong:"Paying off a loan is financially smart but can briefly lower your score by removing an installment account from your active credit mix and affecting your average account age. This is a well-known FICO quirk that surprises most people."
+    }
+  },
+  {
+    emoji:"🛍️", tag:"New Credit Applications", factor:"NEW CREDIT / INQUIRIES · 10% of Score",
+    text:"Three furniture stores offer a 20% discount if you open their store credit card today. What should you do?",
+    choices:[
+      {text:"Open all three — the discounts easily outweigh any score impact",pts:0,delta:-28,correct:false},
+      {text:"Open only the one with the best long-term terms after checking APR and credit limit",pts:10,delta:+20,correct:true},
+      {text:"Decline all three — store cards are never worth it",pts:3,delta:+5,correct:false,neutral:true},
+      {text:"Open two for the discount",pts:1,delta:-22,correct:false},
+    ],
+    fb:{
+      correct:"Multiple applications in a short window generates multiple hard inquiries and lowers average account age — both hurt your score. One well-chosen store card can be fine if used strategically. Three in a single shopping trip is a red flag to lenders.",
+      wrong:"Each application triggers a hard inquiry and lowers your average account age. Multiple new accounts in a short window signals financial stress to lenders.",
+      neutral:"Store cards aren't inherently bad — one strategic card paid in full is fine. The problem is opening several at once."
+    }
+  },
+  {
+    emoji:"📊", tag:"Credit Report Errors", factor:"YOUR RIGHTS AS A CONSUMER",
+    text:"You check your free credit report and find an account you don't recognize with a $2,000 balance. What's the correct first step?",
+    choices:[
+      {text:"Wait 60 days — errors often resolve themselves",pts:0,delta:-22,correct:false},
+      {text:"File a dispute with the credit bureau (Equifax, Experian, or TransUnion) and the creditor directly",pts:10,delta:+25,correct:true},
+      {text:"Pay the $2,000 immediately to stop the damage",pts:0,delta:-22,correct:false},
+      {text:"Open a new account to offset the negative impact",pts:0,delta:-22,correct:false},
+    ],
+    fb:{
+      correct:"Under the Fair Credit Reporting Act (FCRA), you can dispute inaccurate items for free, and bureaus must investigate within 30 days. If this looks like fraud, also freeze your credit at all three bureaus and file a report at identitytheft.gov. You can get free weekly reports at AnnualCreditReport.com.",
+      wrong:"Errors don't self-resolve. Dispute them for free with each bureau. This may also be identity theft, which requires a credit freeze and FTC report — don't pay a debt that isn't yours."
+    }
+  },
+  {
+    emoji:"🎓", tag:"Authorized Users", factor:"PAYMENT HISTORY + CREDIT AGE",
+    text:"Your parent has a 15-year-old credit card, perfect payment history, and a $20,000 limit. They add you as an authorized user. You never use the card. What happens to your credit?",
+    choices:[
+      {text:"Nothing — you must actively use the card to receive any benefit",pts:0,delta:-18,correct:false},
+      {text:"The full account history, age, and credit limit appear on your report and can significantly boost your score",pts:10,delta:+25,correct:true},
+      {text:"Only the credit limit is added — not the payment history",pts:0,delta:-15,correct:false},
+      {text:"Being added as an authorized user triggers a hard inquiry on your report",pts:0,delta:-18,correct:false},
+    ],
+    fb:{
+      correct:"Authorized user status is one of the most powerful credit-building tools available. The entire account — 15 years of perfect history, $20,000 in available credit — typically appears on your report with zero hard inquiry. You don't need to ever use the card to benefit.",
+      wrong:"Authorized user accounts are fully reported to your credit file just like your own accounts. A 15-year-old perfect-history card can dramatically improve your average credit age — even if you never swipe it."
+    }
+  },
+  {
+    emoji:"🏠", tag:"Mortgage Readiness", factor:"PUTTING IT ALL TOGETHER",
+    text:"You want to buy a home in 18 months. Your current score is 680. Which plan will MOST improve your mortgage eligibility?",
+    choices:[
+      {text:"Open 3 new credit cards to boost available credit and lower utilization",pts:1,delta:-25,correct:false},
+      {text:"Pay all bills on time, cut card balances below 30%, and avoid new credit for 6+ months before applying",pts:10,delta:+28,correct:true},
+      {text:"Close all credit cards to show you carry no revolving debt",pts:0,delta:-30,correct:false},
+      {text:"Just wait — credit scores naturally improve on their own over time",pts:1,delta:-12,correct:false},
+    ],
+    fb:{
+      correct:"Cutting balances below 30% (ideally under 10%) can add 20–30 points in a single billing cycle since utilization is recalculated monthly. No new applications for 6 months prevents inquiry drops and age penalties. Going from 680 to 740+ could save tens of thousands in interest over a 30-year mortgage.",
+      wrong:"New accounts hurt via inquiries and lower account age. Closing cards spikes utilization. Scores don't passively improve — you must actively manage utilization and payment history."
+    }
+  }
+];
+
+/* ============================================================
+   GAME ENGINE
+   ============================================================ */
+let curQ=0, pts=0, cscore=600, correct=0, streak=0, done=false;
+
+function ratingFor(s){ if(s>=800)return{label:'Exceptional',color:'#4DEBA4'}; if(s>=740)return{label:'Very Good',color:'#74C69D'}; if(s>=670)return{label:'Good',color:'#FFD966'}; if(s>=580)return{label:'Fair',color:'#FFB347'}; return{label:'Poor',color:'#FF5A5A'}; }
+function barW(s){ return Math.min(100,Math.max(5,((s-300)/550)*100)).toFixed(1)+'%'; }
+
+function updateHUD(){
+  const s=Math.max(300,Math.min(850,cscore)), r=ratingFor(s);
+  document.getElementById('hud-points').textContent=pts;
+  const hc=document.getElementById('hud-credit'); hc.textContent=s; hc.style.color=r.color;
+  document.getElementById('hud-progress').innerHTML=(curQ+1)+'<span style="font-size:20px;color:var(--muted)">/10</span>';
+  document.getElementById('hud-rating').textContent=r.label;
+  const bar=document.getElementById('score-bar'); bar.style.width=barW(s); bar.style.background=r.color;
+}
+
+function loadScenario(idx){
+  done=false;
+  const s=SCENARIOS[idx];
+  document.getElementById('scenario-num').textContent='SCENARIO '+String(idx+1).padStart(2,'0');
+  document.getElementById('scenario-tag').textContent=s.tag;
+  document.getElementById('scenario-emoji').textContent=s.emoji;
+  document.getElementById('scenario-text').textContent=s.text;
+  const con=document.getElementById('choices-container'); con.innerHTML='';
+  ['A','B','C','D'].forEach((L,i)=>{
+    const b=document.createElement('button'); b.className='choice-btn';
+    b.innerHTML=`<div class="choice-letter">${L}</div><div>${s.choices[i].text}</div>`;
+    b.onclick=()=>pick(i); con.appendChild(b);
+  });
+  document.getElementById('feedback').className='feedback';
+  document.getElementById('btn-next').className='btn-next';
+  document.getElementById('hud-streak').textContent=streak>=2?'🔥 '+streak+' streak!':'';
+}
+
+function pick(idx){
+  if(done)return; done=true;
+  const s=SCENARIOS[curQ], ch=s.choices[idx];
+  pts+=ch.pts; cscore=Math.max(300,Math.min(850,cscore+ch.delta));
+  document.querySelectorAll('.choice-btn').forEach((b,i)=>{
+    b.disabled=true;
+    if(s.choices[i].correct)b.classList.add('correct');
+    else if(i===idx)b.classList.add('wrong');
+  });
+  if(ch.correct){correct++;streak++;}else{streak=0;}
+
+  // Delta popup
+  const pop=document.getElementById('delta-popup');
+  pop.className='delta-popup'; void pop.offsetWidth;
+  pop.textContent=(ch.delta>=0?'+':'')+ch.delta;
+  pop.classList.add('show',ch.delta>=0?'plus':'minus');
+  setTimeout(()=>{pop.className='delta-popup';},1500);
+
+  // Streak flash
+  if(streak>=2){
+    const sf=document.getElementById('streak-flash');
+    sf.textContent='🔥 '+streak+'-Answer Streak!'; sf.classList.add('show');
+    setTimeout(()=>sf.classList.remove('show'),2200);
+  }
+
+  // Feedback panel
+  const isGood=ch.correct, isNeutral=ch.neutral;
+  const fb=document.getElementById('feedback');
+  fb.className='feedback '+(isGood?'good':isNeutral?'neutral':'bad')+' show';
+  document.getElementById('feedback-icon').textContent=isGood?'✅':isNeutral?'💡':'⚠️';
+  document.getElementById('feedback-title').textContent=isGood?`+${ch.pts} Points! Correct!`:isNeutral?"Close — but there's a better answer":"Not quite — here's why";
+  document.getElementById('feedback-body').textContent=isGood?s.fb.correct:isNeutral?(s.fb.neutral||s.fb.correct):(s.fb.wrong||s.fb.correct);
+  document.getElementById('feedback-factor').textContent='📌 '+s.factor;
+
+  document.getElementById('btn-next').textContent=curQ<SCENARIOS.length-1?'NEXT SCENARIO':'SEE MY RESULTS';
+  document.getElementById('btn-next').className='btn-next show';
+  updateHUD();
+}
+
+function nextQuestion(){
+  curQ++;
+  if(curQ>=SCENARIOS.length){showResults();return;}
+  updateHUD(); loadScenario(curQ);
+  document.getElementById('scenario-card').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+function showResults(){
+  document.getElementById('game-screen').style.display='none';
+  const s=Math.max(300,Math.min(850,cscore)), r=ratingFor(s);
+  const fe=document.getElementById('final-credit'); fe.textContent=s; fe.style.color=r.color;
+  document.getElementById('final-points').textContent=pts;
+  document.getElementById('final-correct').textContent=correct+'/10';
+  const fr=document.getElementById('final-rating'); fr.textContent=r.label; fr.style.color=r.color;
+
+  let tier;
+  if(pts>=85)tier='gold'; else if(pts>=65)tier='silver'; else if(pts>=40)tier='bronze'; else tier='participant';
+
+  const taglines={
+    gold:'🏆 Outstanding! You\'re a Credit Champion — spin the wheel for your prize!',
+    silver:'🥈 Great work! You earned Silver — see a representative to claim your prize!',
+    bronze:'🥉 Nice effort! Collect your Bronze prize — see a representative!',
+    participant:'🎟️ Thanks for playing! Keep building your financial knowledge.'
+  };
+  document.getElementById('results-tagline').textContent=taglines[tier];
+  document.getElementById('tier-'+tier).classList.add('active-prize');
+
+  if(tier==='gold'){
+    // Show spin wheel first
+    wheelAngle=0; spinning=false;
+    document.getElementById('btn-spin').disabled=false;
+    document.getElementById('wheel-result').className='wheel-result';
+    drawWheel(0);
+    document.getElementById('wheel-overlay').classList.add('show');
+  } else {
+    document.getElementById('results-screen').classList.add('show');
+  }
+}
+
+function startGame(){
+  document.getElementById('intro-screen').classList.add('hide');
+  document.getElementById('game-screen').style.display='block';
+  curQ=0;pts=0;cscore=600;correct=0;streak=0;
+  updateHUD(); loadScenario(0);
+}
+
+function restartGame(){
+  document.getElementById('results-screen').className='';
+  document.getElementById('wheel-overlay').classList.remove('show');
+  ['tier-gold','tier-silver','tier-bronze','tier-participant'].forEach(id=>document.getElementById(id).classList.remove('active-prize'));
+  document.getElementById('intro-screen').classList.remove('hide');
+  document.getElementById('game-screen').style.display='none';
+}
+</script>
+</body>
+</html>
